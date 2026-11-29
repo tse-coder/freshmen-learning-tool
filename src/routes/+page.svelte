@@ -6,7 +6,9 @@
 	import { recents, attempts, summarize, type RecentItem } from '$lib/stores/progress';
 	import { openExternal, webApp, setHeaderColor, syncChromeColors } from '$lib/telegram';
 	import { theme } from '$lib/stores/themeStore';
+	import { HERO_TOP } from '$lib/brand';
 	import SearchInput from '$lib/ui/SearchInput.svelte';
+	import Avatar from '$lib/ui/Avatar.svelte';
 	import SectionHeader from '$lib/ui/SectionHeader.svelte';
 	import CourseIcon from '$lib/ui/CourseIcon.svelte';
 	import Lottie from '../components/Lottie.svelte';
@@ -19,7 +21,6 @@
 
 	const tgUser = webApp()?.initDataUnsafe?.user;
 	const firstName = $derived($authUser?.first_name ?? tgUser?.first_name ?? '');
-	const photo = $derived($authUser?.photo_url ?? tgUser?.photo_url);
 
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -47,7 +48,6 @@
 	} as const;
 
 	// Match Telegram's header bar to the hero while on Home
-	const HERO_TOP = { light: '#1a2452', dark: '#0f1633' };
 	$effect(() => setHeaderColor(HERO_TOP[$theme]));
 	onMount(() => () => syncChromeColors());
 
@@ -63,19 +63,13 @@
 
 <!-- Hero: own background; the content below meets it with large rounded corners -->
 <section
-	class="home-hero relative -mx-4 overflow-hidden px-5 text-white"
+	class="brand-hero relative -mx-4 overflow-hidden px-5 text-white"
 	style="margin-top: calc(-1 * var(--safe-top)); padding-top: calc(var(--safe-top) + 1.5rem)"
 >
 	<div class="hero-dots" aria-hidden="true"></div>
 
 	<div class="relative flex items-center gap-3">
-		{#if photo}
-			<img src={photo} alt="" class="h-12 w-12 rounded-full object-cover ring-2 ring-white/25" />
-		{:else}
-			<div class="grid h-12 w-12 place-items-center rounded-full bg-white/15 text-lg font-bold ring-1 ring-white/25">
-				{(firstName || 'F')[0]}
-			</div>
-		{/if}
+		<Avatar size={48} />
 		<div class="min-w-0">
 			<p class="text-[13px] font-medium text-white/65">{greeting}</p>
 			<h1 class="truncate text-[22px] leading-tight font-bold tracking-tight">
@@ -207,40 +201,3 @@
 	</ListGroup>
 {/if}
 
-<style>
-	/* Deep navy-indigo, same blue family as the rest of the app */
-	.home-hero {
-		background:
-			radial-gradient(70% 55% at 92% 0%, hsl(222 95% 66% / 0.32), transparent 70%),
-			radial-gradient(60% 50% at 0% 100%, hsl(232 80% 60% / 0.18), transparent 70%),
-			linear-gradient(165deg, hsl(229 52% 21%) 0%, hsl(226 58% 30%) 100%);
-		/* The content below should look like a panel with large rounded top
-		   corners (flat in the middle). Mask the hero: keep everything above the
-		   last --r pixels, and in that bottom strip keep only the two corner
-		   pieces outside the quarter circles. A mask keeps what's behind visible. */
-		--r: 2.25rem;
-		-webkit-mask:
-			linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
-			radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-			radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat;
-		mask:
-			linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
-			radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-			radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat;
-	}
-	:global(.dark) .home-hero {
-		background:
-			radial-gradient(70% 55% at 92% 0%, hsl(222 90% 58% / 0.24), transparent 70%),
-			radial-gradient(60% 50% at 0% 100%, hsl(232 70% 50% / 0.14), transparent 70%),
-			linear-gradient(165deg, hsl(229 50% 13%) 0%, hsl(226 52% 21%) 100%);
-	}
-	/* Fine dot texture that fades out towards the curve */
-	.hero-dots {
-		position: absolute;
-		inset: 0;
-		background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.4px);
-		background-size: 18px 18px;
-		-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
-		mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
-	}
-</style>

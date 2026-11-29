@@ -5,7 +5,7 @@ import type { PageLoad } from './$types';
 
 // Client-only (ssr=false in +layout.ts), so localStorage is available here.
 export const load: PageLoad = async ({ fetch }) => {
-	if (!isOnboarded()) redirect(307, '/welcome');
+	if (!(await isOnboarded())) redirect(307, '/welcome');
 	const courses = await ensureCourses(fetch).catch(() => []);
 	return { courses };
 };

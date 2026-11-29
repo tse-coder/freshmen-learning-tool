@@ -65,11 +65,19 @@
 		// Verify the Telegram user with the backend in the background
 		const user = app.initDataUnsafe?.user;
 		if (user) {
-			import('../lib/stores/auth').then((auth) => {
+			Promise.all([import('../lib/stores/auth'), import('../lib/stores/avatar')]).then(([auth, avatar]) => {
 				if (app.initData) {
-					auth.loginWithTelegramInit(app.initData).catch(() => auth.setAuthenticatedFromTelegram(user));
+					auth
+						.loginWithTelegramInit(app.initData)
+						.then((r) => {
+							if (!r.ok) auth.setAuthenticatedFromTelegram(user);
+						})
+						.catch(() => auth.setAuthenticatedFromTelegram(user))
+						// the photo endpoint needs the session, so load it after login
+						.finally(() => avatar.loadAvatar());
 				} else {
 					auth.setAuthenticatedFromTelegram(user);
+					avatar.loadAvatar();
 				}
 			});
 		}
@@ -88,8 +96,8 @@
 	{/if}
 
 	<main
-		class="mx-auto max-w-2xl px-4 {isRootTab ? 'pb-nav' : isExam ? '' : 'pb-8'}"
-		style={isRootTab ? 'padding-top: var(--safe-top)' : ''}
+		class="mx-auto max-w-2xl px-4 {isRootTab ? 'pb-nav' : isExam || isWelcome ? '' : 'pb-8'}"
+		style={isRootTab || isWelcome ? 'padding-top: var(--safe-top)' : ''}
 	>
 		{@render children()}
 	</main>
