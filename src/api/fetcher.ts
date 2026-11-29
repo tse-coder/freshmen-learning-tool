@@ -46,51 +46,16 @@ export const fetchCourses = async (fetchFn?: FetchFn): Promise<Course[]> => {
 			throw new Error(`Failed to fetch courses: HTTP ${res.status} ${res.statusText}`);
 		}
 
-		const courses = await parseApiResponse<Array<{ id: string; name: string }>>(res, endpoint);
-		
+		// The API returns courses with modules/notes/videos/exams counts included
+		const courses = await parseApiResponse<Course[]>(res, endpoint);
+
 		if (!Array.isArray(courses)) {
 			logger.error('Courses API returned non-array data', { courses });
 			throw new Error('Invalid response format: courses is not an array');
 		}
 
-		logger.debug(`Fetched ${courses.length} courses, now fetching resource counts`);
-		
-		const coursesWithCounts: Course[] = await Promise.all(
-			courses.map(async (course: { id: string; name: string }) => {
-				try {
-					logger.debug(`Fetching resources for course: ${course.name} (${course.id})`);
-					const [modules, notes, videos] = await Promise.all([
-						fetchResources(course.id, 'module', fetcher),
-						fetchResources(course.id, 'shortNote', fetcher),
-						fetchVideos(course.id, fetcher)
-					]);
-
-					const result = {
-						id: course.id,
-						name: course.name,
-						modules: Array.isArray(modules) ? modules.length : 0,
-						notes: Array.isArray(notes) ? notes.length : 0,
-						videos: Array.isArray(videos) ? videos.length : 0
-					};
-					
-					logger.debug(`Course counts for ${course.name}`, result);
-					return result;
-				} catch (error) {
-					logger.error(`Failed to fetch resource counts for course ${course.name}`, error);
-					// Return course with zero counts if resource fetching fails
-					return {
-						id: course.id,
-						name: course.name,
-						modules: 0,
-						notes: 0,
-						videos: 0
-					};
-				}
-			})
-		);
-
-		logger.info(`Successfully fetched ${coursesWithCounts.length} courses with resource counts`);
-		return coursesWithCounts;
+		logger.info(`Fetched ${courses.length} courses`);
+		return courses;
 	} catch (error) {
 		logger.error('Error fetching courses with resource counts', error);
 		throw error instanceof Error ? error : new Error('Failed to fetch courses with resource counts');

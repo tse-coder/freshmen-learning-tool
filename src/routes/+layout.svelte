@@ -1,68 +1,98 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import '../app.css';
-	import TopPanel from '../components/TopPanel.svelte';
-	import { page } from '$app/stores';
+	import { onMount, type Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { pageTitle } from '../lib/stores/uiStore';
-	import { theme } from '../lib/stores/themeStore';
-	import Feedback from '../components/Feedback.svelte';
-	import AdminFloatingButton from '../components/AdminFloatingButton.svelte';
+	import '../lib/stores/themeStore';
+	import { inTelegram, webApp, getBackInterceptor } from '../lib/telegram';
+	import BottomNav from '../lib/ui/BottomNav.svelte';
+	import AppBar from '../lib/ui/AppBar.svelte';
+	import NavProgress from '../lib/ui/NavProgress.svelte';
 
-	let user: any = null;
+	let { children }: { children: Snippet } = $props();
 
-	// Theme is applied centrally in themeStore subscription
+	const ROOT_TABS = ['/', '/courses', '/exams', '/profile'];
 
-	function initTelegram() {
-		const tg = window.Telegram?.WebApp;
+	const path = $derived(page.url.pathname);
+	const isAdmin = $derived(path.startsWith('/admin'));
+	const isRootTab = $derived(ROOT_TABS.includes(path));
+	// The exam screen draws its own chrome
+	const isExam = $derived(/^\/course\/[^/]+\/exam\//.test(path));
+	// First-run welcome screen: no tab bar, no app bar
+	const isWelcome = $derived(path === '/welcome');
+	const tg = inTelegram();
+
+	function parentOf(p: string): string {
+		const course = p.match(/^\/course\/([^/]+)/);
+		if (course && p !== `/course/${course[1]}`) return `/course/${course[1]}`;
+		if (course) return '/courses';
+		return '/';
+	}
+
+	// SvelteKit stores an increasing index in history.state; if we're past the
+	// entry the app opened on, going back stays inside the app.
+	const historyIndex = () => Number(history.state?.['sveltekit:history'] ?? 0);
+	let startIndex = 0;
+
+	function goBack() {
+		const intercept = getBackInterceptor();
+		if (intercept) return intercept();
+		if (historyIndex() > startIndex) history.back();
+		else goto(parentOf(path), { replaceState: true });
+	}
+
+	// Telegram's native back button replaces our in-page one
+	$effect(() => {
 		if (!tg) return;
+		const bb = webApp()!.BackButton;
+		if (isRootTab || isAdmin || isWelcome) bb.hide();
+		else bb.show();
+	});
 
-		tg.expand(); // expand webapp
+	onMount(() => {
+		startIndex = historyIndex();
+		const app = webApp();
+		if (!app) return;
+		app.ready();
+		app.expand();
+		if (tg) {
+			app.disableVerticalSwipes?.();
+			app.BackButton.onClick(goBack);
+		}
 
-		// Immediately set user if available
-		user = tg.initDataUnsafe?.user ?? null;
-
-		// Run backend login in background
+		// Verify the Telegram user with the backend in the background
+		const user = app.initDataUnsafe?.user;
 		if (user) {
 			import('../lib/stores/auth').then((auth) => {
-				if (tg.initData) {
-					auth.loginWithTelegramInit(tg.initData).catch(() => {
-						auth.setAuthenticatedFromTelegram(user);
-					});
+				if (app.initData) {
+					auth.loginWithTelegramInit(app.initData).catch(() => auth.setAuthenticatedFromTelegram(user));
 				} else {
 					auth.setAuthenticatedFromTelegram(user);
 				}
 			});
 		}
-	}
-
-	onMount(() => {
-		if (window.Telegram?.WebApp) {
-			// SDK already present
-			initTelegram();
-		} else {
-			// Load script with callback instead of polling
-			const script = document.createElement('script');
-			script.src = 'https://telegram.org/js/telegram-web-app.js';
-			script.async = true;
-			script.onload = () => initTelegram();
-			document.head.appendChild(script);
-		}
+		return () => app.BackButton?.offClick?.(goBack);
 	});
 </script>
 
-<div>
-	<div
-		class="bg-gradient-pattern mask-radial-fade pointer-events-none fixed inset-0 z-0 h-full"
-	></div>
-	{#if $page.url.pathname !== '/' && !$page.url.pathname.includes('exam/') && !$page.url.pathname.startsWith('/admin')}
-		<TopPanel title={$pageTitle} />
+<NavProgress />
+
+{#if isAdmin}
+	{@render children()}
+{:else}
+	{#if !isRootTab && !isExam && !isWelcome}
+		<AppBar title={$pageTitle} showBack={!tg} onback={goBack} />
 	{/if}
 
-	<div class="relative z-10">
-		<slot />
-		{#if $page.url.pathname !== '/' && !$page.url.pathname.includes('exam/') && !$page.url.pathname.startsWith('/admin')}
-			<Feedback />
-		{/if}
-		<AdminFloatingButton />
-	</div>
-</div>
+	<main
+		class="mx-auto max-w-2xl px-4 {isRootTab ? 'pb-nav' : isExam ? '' : 'pb-8'}"
+		style={isRootTab ? 'padding-top: var(--safe-top)' : ''}
+	>
+		{@render children()}
+	</main>
+
+	{#if isRootTab}
+		<BottomNav />
+	{/if}
+{/if}

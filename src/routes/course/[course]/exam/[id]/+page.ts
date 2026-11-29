@@ -1,30 +1,26 @@
-import { ensureExams } from '$lib/stores/cacheContext';
+import { error } from '@sveltejs/kit';
+import { ensureCourses, ensureExams } from '$lib/stores/cacheContext';
 import { fetchQuestionsByExamId } from '../../../../../api/fetcher';
+import type { ExamQuestion } from '../../../../../types/types';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, fetch }) => {
 	const courseId = decodeURIComponent(params.course);
 	const examId = decodeURIComponent(params.id);
 
-	if (!courseId || !examId) {
-		throw new Error('Course ID and Exam ID are required');
-	}
+	const [exams, courses] = await Promise.all([
+		ensureExams(courseId, fetch),
+		ensureCourses(fetch).catch(() => [])
+	]);
+	const exam = exams.find((e) => e.id === examId);
+	if (!exam) error(404, 'Exam not found');
 
-	try {
-		// ✅ use event.fetch
-		const exams = await ensureExams(courseId, fetch);
-		const exam = exams.find((exam) => exam.id === examId);
+	const examQuestions = (await fetchQuestionsByExamId(examId, fetch)) as ExamQuestion[];
 
-		if (!exam) {
-			throw new Error('Exam not found');
-		}
-
-		// ✅ pass event.fetch here too
-		const examQuestions = await fetchQuestionsByExamId(examId, fetch);
-
-		return { examQuestions, exam };
-	} catch (error) {
-		console.error('Error loading exam:', error);
-		throw new Error('Failed to load exam');
-	}
+	return {
+		courseId,
+		courseName: courses.find((c) => c.id === courseId)?.name ?? '',
+		exam,
+		examQuestions
+	};
 };
