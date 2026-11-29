@@ -1,99 +1,115 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { fade } from 'svelte/transition';
+	import { GraduationCap } from 'lucide-svelte';
 	import { markOnboarded } from '$lib/onboarding';
-	import { webApp, haptic } from '$lib/telegram';
+	import { webApp, haptic, setHeaderColor, setBottomColor, syncChromeColors } from '$lib/telegram';
+	import { authUser } from '$lib/stores/auth';
+	import { theme } from '$lib/stores/themeStore';
+	import { HERO_TOP, HERO_BOTTOM } from '$lib/brand';
+	import { courseMeta } from '$lib/courseMeta';
+	import Avatar from '$lib/ui/Avatar.svelte';
 	import MainButton from '$lib/ui/MainButton.svelte';
 	import Lottie from '../../components/Lottie.svelte';
 
-	const features = [
-		{ icon: 'module', title: 'Every freshman module', text: 'Read official modules for all 19 subjects, anytime.' },
-		{ icon: 'shortNote', title: 'Smart short notes', text: 'Summaries that get you exam-ready, fast.' },
-		{ icon: 'video', title: 'Video lessons', text: 'Hand-picked videos for each course.' },
-		{ icon: 'exam', title: 'Past exams & quizzes', text: 'Practice with real mid and final exams and get instant feedback.' }
+	const tgUser = webApp()?.initDataUnsafe?.user;
+	const firstName = $derived($authUser?.first_name ?? tgUser?.first_name ?? '');
+
+	// Subject animations orbiting the avatar (positions in % of the stage)
+	const orbit = [
+		{ subject: 'Maths', style: 'top: 2%; left: 4%', size: 76, delay: 0 },
+		{ subject: 'Chemistry', style: 'top: 0%; right: 6%', size: 70, delay: 0.9 },
+		{ subject: 'Geography', style: 'top: 42%; right: -2%', size: 56, delay: 1.5 },
+		{ subject: 'Physics', style: 'bottom: 2%; right: 8%', size: 78, delay: 0.4 },
+		{ subject: 'Biology', style: 'bottom: 6%; left: 2%', size: 68, delay: 1.2 },
+		{ subject: 'Economics', style: 'top: 44%; left: -4%', size: 54, delay: 2 }
 	];
 
-	let current = $state(0);
-	let name = $state('');
-	let timer: ReturnType<typeof setInterval>;
-	let touchX = 0;
-
-	function go(i: number) {
-		current = (i + features.length) % features.length;
-	}
-
-	function restartAuto() {
-		clearInterval(timer);
-		timer = setInterval(() => go(current + 1), 3500);
-	}
+	$effect(() => {
+		setHeaderColor(HERO_TOP[$theme]);
+		setBottomColor(HERO_BOTTOM[$theme]);
+	});
 
 	onMount(() => {
-		name = webApp()?.initDataUnsafe?.user?.first_name ?? '';
-		restartAuto();
-		return () => clearInterval(timer);
+		// Seeing the welcome screen once is enough, even if it's closed right away
+		markOnboarded();
+		return () => syncChromeColors();
 	});
 
 	function start() {
 		haptic.tap('medium');
-		markOnboarded();
 		goto('/', { replaceState: true });
 	}
 </script>
 
 <svelte:head><title>Welcome · FreshHub</title></svelte:head>
 
-<div class="flex min-h-[100svh] flex-col" style="padding-top: calc(var(--safe-top) + 2rem)">
-	<header class="text-center">
-		<div class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-2xl font-black text-white shadow-lg">
-			F
-		</div>
-		<h1 class="text-3xl font-bold tracking-tight">Hi{name ? `, ${name}` : ''}! 👋</h1>
-		<p class="mx-auto mt-2 max-w-xs text-[15px] text-muted">
-			Welcome to FreshHub — everything you need for your freshman year, in one place.
-		</p>
-	</header>
+<section
+	class="brand-hero full relative -mx-4 flex min-h-[100svh] flex-col items-center overflow-hidden px-6 text-center text-white"
+	style="margin-top: calc(-1 * var(--safe-top)); padding-top: calc(var(--safe-top) + 1.5rem); padding-bottom: calc(var(--safe-bottom) + 6rem)"
+>
+	<div class="hero-dots" aria-hidden="true"></div>
 
-	<!-- Feature carousel (swipe or tap the dots) -->
-	<section
-		class="mt-10 flex flex-1 flex-col items-center"
-		aria-roledescription="carousel"
-		ontouchstart={(e) => (touchX = e.touches[0].clientX)}
-		ontouchend={(e) => {
-			const dx = e.changedTouches[0].clientX - touchX;
-			if (Math.abs(dx) > 40) {
-				go(current + (dx < 0 ? 1 : -1));
-				haptic.select();
-				restartAuto();
-			}
-		}}
-	>
-		<div class="relative h-64 w-full max-w-sm">
-			{#key current}
-				<div in:fade={{ duration: 250 }} class="absolute inset-0 flex flex-col items-center rounded-3xl bg-surface p-6 text-center">
-					<Lottie path="/lottie/icons/{features[current].icon}.json" loop={false} className="h-28 w-28" />
-					<h2 class="mt-3 text-xl font-semibold">{features[current].title}</h2>
-					<p class="mt-1 text-[15px] text-muted">{features[current].text}</p>
+	<div class="relative flex items-center gap-2 text-sm font-semibold tracking-wide text-white/80">
+		<span class="grid h-7 w-7 place-items-center rounded-lg bg-white/15 ring-1 ring-white/20">
+			<GraduationCap class="h-4 w-4" />
+		</span>
+		FreshHub
+	</div>
+
+	<div class="relative flex w-full flex-1 flex-col items-center justify-center">
+		<!-- Stage: avatar with orbiting subject animations -->
+		<div class="relative h-[300px] w-full max-w-[330px]" aria-hidden="true">
+			<div class="glow absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full"></div>
+			<div class="ring-orbit absolute top-1/2 left-1/2 h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full"></div>
+			<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full p-2 ring-1 ring-white/20">
+				<Avatar size={112} />
+			</div>
+			{#each orbit as o (o.subject)}
+				<div
+					class="float subject-disc absolute grid place-items-center"
+					style="{o.style}; width: {o.size}px; height: {o.size}px; --h: {courseMeta(o.subject).hue}; animation-delay: {o.delay}s"
+				>
+					<Lottie
+						path="/lottie/{o.subject}.json"
+						loop={true}
+						rendererSettings={{ preserveAspectRatio: 'xMidYMid meet' }}
+						className="h-[80%] w-[80%]"
+					/>
 				</div>
-			{/key}
-		</div>
-
-		<div class="mt-5 flex gap-2" role="tablist" aria-label="Features">
-			{#each features as f, i (f.icon)}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={i === current}
-					aria-label={f.title}
-					onclick={() => {
-						go(i);
-						restartAuto();
-					}}
-					class="h-2 rounded-full transition-all {i === current ? 'w-6 bg-accent' : 'w-2 bg-muted/30'}"
-				></button>
 			{/each}
 		</div>
-	</section>
 
-	<MainButton text="Get Started" onclick={start} />
-</div>
+		<h1 class="mt-8 text-[30px] leading-tight font-bold tracking-tight">
+			Welcome{firstName ? `, ${firstName}` : ''}!
+		</h1>
+		<p class="mt-2 text-[15px] text-white/70">Your freshman year, all in one place.</p>
+		<p class="mt-5 rounded-full bg-emerald-400/15 px-3.5 py-1.5 text-[13px] font-medium text-emerald-100 ring-1 ring-emerald-300/25">
+			Completely free
+		</p>
+	</div>
+</section>
+
+<MainButton text="Get started" onclick={start} bare />
+
+<style>
+	.glow {
+		background: radial-gradient(circle, hsl(222 95% 70% / 0.4), transparent 70%);
+	}
+	/* faint orbit line behind the subjects */
+	.ring-orbit {
+		border: 1px dashed rgb(255 255 255 / 0.12);
+	}
+	.float {
+		animation: float 6s ease-in-out infinite;
+	}
+	@keyframes float {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-8px);
+		}
+	}
+</style>

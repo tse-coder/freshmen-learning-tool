@@ -151,6 +151,49 @@ html.glass .subject-disc {
 	border: 1px solid var(--glass-border);
 }
 
+/* ------------------------------------------------------------------ */
+/* Brand hero (Home, Welcome): deep navy-indigo in the app's blue      */
+/* family, ending in a panel edge with large rounded corners.          */
+/* ------------------------------------------------------------------ */
+.brand-hero {
+	background:
+		radial-gradient(70% 55% at 92% 0%, hsl(222 95% 66% / 0.32), transparent 70%),
+		radial-gradient(60% 50% at 0% 100%, hsl(232 80% 60% / 0.18), transparent 70%),
+		linear-gradient(165deg, hsl(229 52% 21%) 0%, hsl(226 58% 30%) 100%);
+	/* Keep everything above the last --r px; in that strip keep only the two
+	   corner pieces outside quarter circles, so the content below reads as a
+	   panel with big rounded shoulders. A mask keeps the page visible below. */
+	--r: 2.25rem;
+	-webkit-mask:
+		linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
+		radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
+		radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat;
+	mask:
+		linear-gradient(#000 0 0) top / 100% calc(100% - var(--r)) no-repeat,
+		radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
+		radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat;
+}
+.brand-hero.full {
+	-webkit-mask: none;
+	mask: none;
+}
+.dark .brand-hero {
+	background:
+		radial-gradient(70% 55% at 92% 0%, hsl(222 90% 58% / 0.24), transparent 70%),
+		radial-gradient(60% 50% at 0% 100%, hsl(232 70% 50% / 0.14), transparent 70%),
+		linear-gradient(165deg, hsl(229 50% 13%) 0%, hsl(226 52% 21%) 100%);
+}
+/* Fine dot texture that fades out towards the bottom */
+.hero-dots {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.4px);
+	background-size: 18px 18px;
+	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+	mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+}
+
 /* Weak devices / accessibility: fall back to solid surfaces */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 	html.glass {

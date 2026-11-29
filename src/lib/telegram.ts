@@ -83,6 +83,17 @@ export function setHeaderColor(hex: string) {
 	}
 }
 
+/** Colour Telegram's background and bottom bar (full-screen heroes). */
+export function setBottomColor(hex: string) {
+	if (!supports('6.1')) return;
+	try {
+		webApp()!.setBackgroundColor(hex);
+		if (supports('7.10')) webApp()!.setBottomBarColor?.(hex);
+	} catch {
+		/* ignore */
+	}
+}
+
 function toHex(color: string): string | null {
 	if (/^#[0-9a-f]{6}$/i.test(color)) return color;
 	if (!document.body) return null;

@@ -12,6 +12,7 @@
 	import BottomSheet from '$lib/ui/BottomSheet.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
+	import Avatar from '$lib/ui/Avatar.svelte';
 
 	const tgUser = webApp()?.initDataUnsafe?.user;
 	const user = $derived($authUser ?? tgUser ?? null);
@@ -67,13 +68,7 @@
 <PageHeader title="Profile" />
 
 <Card class="mb-5 flex items-center gap-4">
-	{#if user?.photo_url}
-		<img src={user.photo_url} alt="" class="h-16 w-16 rounded-full object-cover" />
-	{:else}
-		<div class="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-2xl font-bold text-white">
-			{name[0]}
-		</div>
-	{/if}
+	<Avatar size={64} ring={false} onDark={false} />
 	<div class="min-w-0">
 		<p class="truncate text-lg font-semibold">{name}</p>
 		{#if user?.username}<p class="text-sm text-muted">@{user.username}</p>{/if}

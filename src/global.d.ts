@@ -51,6 +51,10 @@ interface Window {
 				offClick: (cb: () => void) => void;
 			};
 			MainButton: TelegramBottomButton;
+			CloudStorage?: {
+				setItem: (key: string, value: string, cb?: (err: string | null, ok?: boolean) => void) => void;
+				getItem: (key: string, cb: (err: string | null, value?: string) => void) => void;
+			};
 			HapticFeedback?: {
 				impactOccurred: (style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') => void;
 				notificationOccurred: (type: 'error' | 'success' | 'warning') => void;
