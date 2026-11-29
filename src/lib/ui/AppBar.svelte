@@ -12,7 +12,7 @@
 </script>
 
 <div
-	class="sticky top-0 z-40 bg-bg/85 backdrop-blur-md"
+	class="glass-bar sticky top-0 z-40"
 	style="padding-top: var(--safe-top)"
 >
 	<div class="mx-auto flex h-12 max-w-2xl items-center gap-1 px-2">

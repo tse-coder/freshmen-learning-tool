@@ -9,6 +9,7 @@
 	import BottomNav from '../lib/ui/BottomNav.svelte';
 	import AppBar from '../lib/ui/AppBar.svelte';
 	import NavProgress from '../lib/ui/NavProgress.svelte';
+	import GlassBackground from '../lib/ui/GlassBackground.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -81,6 +82,7 @@
 {#if isAdmin}
 	{@render children()}
 {:else}
+	<GlassBackground />
 	{#if !isRootTab && !isExam && !isWelcome}
 		<AppBar title={$pageTitle} showBack={!tg} onback={goBack} />
 	{/if}

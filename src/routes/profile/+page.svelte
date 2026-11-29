@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { MessageSquare, Megaphone, Users, Shield, Trash2, Sun, Moon, Monitor, Send } from 'lucide-svelte';
+	import { MessageSquare, Megaphone, Users, Shield, Trash2, Sun, Moon, Monitor, Send, Sparkles } from 'lucide-svelte';
 	import { authUser, authHeaders } from '$lib/stores/auth';
-	import { themePref, setThemePref, type ThemePref } from '$lib/stores/themeStore';
+	import { themePref, setThemePref, stylePref, setStylePref, type ThemePref } from '$lib/stores/themeStore';
 	import { attempts, recents, summarize, activeDays, clearAllProgress } from '$lib/stores/progress';
 	import { webApp, inTelegram, openTelegramLink, haptic } from '$lib/telegram';
 	import PageHeader from '$lib/ui/PageHeader.svelte';
@@ -11,6 +11,7 @@
 	import SegmentedTabs from '$lib/ui/SegmentedTabs.svelte';
 	import BottomSheet from '$lib/ui/BottomSheet.svelte';
 	import Button from '$lib/ui/Button.svelte';
+	import Switch from '$lib/ui/Switch.svelte';
 
 	const tgUser = webApp()?.initDataUnsafe?.user;
 	const user = $derived($authUser ?? tgUser ?? null);
@@ -22,6 +23,7 @@
 
 	// Theme
 	let theme = $state<ThemePref>($themePref);
+	let glassOn = $state($stylePref === 'glass');
 	const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
 
 	// Feedback sheet
@@ -102,6 +104,18 @@
 		<p class="mt-2 flex items-center gap-1.5 px-1 text-xs text-muted">
 			{#if theme === 'system'}{@const Icon = THEME_ICON.system}<Icon class="h-3.5 w-3.5" />Follows your {inTelegram() ? 'Telegram' : 'device'} theme{:else}Always {theme}{/if}
 		</p>
+		<div class="mt-4 flex items-center gap-3 border-t border-line pt-4">
+			<div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+				<Sparkles class="h-[18px] w-[18px]" />
+			</div>
+			<div class="min-w-0 flex-1">
+				<p class="text-[15px] font-medium">Glass look</p>
+				<p class="text-[13px] text-muted">
+					{glassOn ? 'Frosted, translucent surfaces' : `Classic flat design${inTelegram() ? ' with your Telegram colours' : ''}`}
+				</p>
+			</div>
+			<Switch bind:checked={glassOn} label="Glass look" onchange={(on) => setStylePref(on ? 'glass' : 'classic')} />
+		</div>
 	</Card>
 </section>
 

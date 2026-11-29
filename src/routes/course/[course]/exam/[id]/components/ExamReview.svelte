@@ -26,7 +26,7 @@
 	const shown = $derived(filter === 'all' ? items : items.filter((i) => i.status === filter));
 </script>
 
-<div class="sticky top-0 z-30 -mx-4 bg-bg/90 px-4 pb-3 backdrop-blur-md" style="padding-top: calc(var(--safe-top) + 0.5rem)">
+<div class="glass-bar sticky top-0 z-30 -mx-4 px-4 pb-3" style="padding-top: calc(var(--safe-top) + 0.5rem)">
 	<div class="mb-3 flex items-center gap-2">
 		<button type="button" aria-label="Back to results" onclick={onback} class="grid h-10 w-10 place-items-center rounded-full bg-surface text-accent">
 			<ChevronLeft class="h-6 w-6" />

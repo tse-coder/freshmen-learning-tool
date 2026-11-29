@@ -13,8 +13,10 @@
 			// Apply the theme before first paint to avoid a light/dark flash.
 			(function () {
 				var pref = 'system';
+				var style = 'glass';
 				try {
 					pref = localStorage.getItem('fh:theme') || 'system';
+					style = localStorage.getItem('fh:style') || 'glass';
 				} catch (e) {}
 				var tg = window.Telegram && window.Telegram.WebApp;
 				var inTg = !!tg && tg.platform && tg.platform !== 'unknown';
@@ -28,7 +30,8 @@
 						: pref;
 				var el = document.documentElement;
 				if (scheme === 'dark') el.classList.add('dark');
-				if (pref === 'system' && inTg) el.classList.add('tg-theme');
+				if (style !== 'classic') el.classList.add('glass');
+				else if (pref === 'system' && inTg) el.classList.add('tg-theme');
 			})();
 		</script>
 		%sveltekit.head%

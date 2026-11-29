@@ -38,7 +38,7 @@
 			aria-label={title}
 			tabindex="-1"
 			transition:fly={{ y: 400, duration: 220 }}
-			class="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface px-4 pt-2 outline-none"
+			class="glass-bar on-surface relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border-t border-line px-4 pt-2 outline-none"
 			style="padding-bottom: calc(var(--safe-bottom) + 1rem)"
 		>
 			<div class="mx-auto mb-2 h-1 w-10 rounded-full bg-muted/30"></div>

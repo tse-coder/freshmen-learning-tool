@@ -66,6 +66,104 @@ html.tg-theme {
 	--safe-top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px));
 	--safe-bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
 	--nav-h: 4rem;
+	--app-radius: 1rem;
+	/* Opaque surface for content that must stay crisp (exam options, inputs) */
+	--app-surface-solid: var(--app-surface);
+}
+
+/* ------------------------------------------------------------------ */
+/* Glass style (html.glass). Surfaces become translucent over a        */
+/* colourful background; only fixed bars get a real backdrop blur.     */
+/* ------------------------------------------------------------------ */
+html.glass {
+	--app-bg: #f3f5fa;
+	--app-surface: rgb(255 255 255 / 0.58);
+	--app-surface-solid: rgb(255 255 255 / 0.94);
+	--app-line: rgb(15 23 42 / 0.06);
+	--app-radius: 1.375rem;
+	--glass-bar: rgb(255 255 255 / 0.66);
+	--glass-border: rgb(255 255 255 / 0.8);
+	--glass-highlight: rgb(255 255 255 / 0.95);
+	--glass-shadow: 0 4px 14px -8px rgb(30 58 138 / 0.18);
+	/* One hue family (brand blue ~222°) */
+	--glow-1: hsl(222 95% 62% / 0.2);
+	--glow-2: hsl(228 85% 66% / 0.1);
+	--grain-opacity: 0.035;
+}
+
+html.glass.dark {
+	--app-bg: #090c14;
+	--app-surface: rgb(255 255 255 / 0.045);
+	--app-surface-solid: rgb(22 27 38 / 0.96);
+	--app-line: rgb(255 255 255 / 0.06);
+	--glass-bar: rgb(12 16 26 / 0.66);
+	--glass-border: rgb(255 255 255 / 0.08);
+	--glass-highlight: rgb(255 255 255 / 0.1);
+	--glass-shadow: 0 4px 16px -8px rgb(0 0 0 / 0.5);
+	--glow-1: hsl(224 90% 55% / 0.2);
+	--glow-2: hsl(230 80% 55% / 0.08);
+	--grain-opacity: 0.05;
+}
+
+html.glass body {
+	background: var(--app-bg);
+}
+
+/* Fixed chrome (tab bar, top bars, sheets). Classic: near-opaque page colour. */
+.glass-bar {
+	background: color-mix(in srgb, var(--app-bg) 88%, transparent);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+html.glass .glass-bar {
+	background: var(--glass-bar);
+	-webkit-backdrop-filter: blur(24px) saturate(1.7);
+	backdrop-filter: blur(24px) saturate(1.7);
+	border-color: var(--glass-border);
+}
+
+/* Surface-coloured chrome (tab bar, sheets, exam bar): white in classic */
+.glass-bar.on-surface {
+	background: color-mix(in srgb, var(--app-surface-solid) 94%, transparent);
+}
+html.glass .glass-bar.on-surface {
+	background: var(--glass-bar);
+}
+
+/* Cards: translucent fill + light edge + coloured shadow. No blur, so long
+   lists stay cheap to scroll on low-end phones. */
+html.glass .rounded-card {
+	border: 1px solid var(--glass-border);
+	box-shadow:
+		inset 0 1px 0 var(--glass-highlight),
+		var(--glass-shadow);
+}
+
+/* Subject-coloured disc behind course animations */
+.subject-disc {
+	border-radius: 9999px;
+	background: radial-gradient(circle at 30% 25%, hsl(var(--h) 90% 75% / 0.45), hsl(var(--h) 80% 60% / 0.12) 70%);
+}
+html.glass .subject-disc {
+	box-shadow:
+		inset 0 1px 0 var(--glass-highlight),
+		0 8px 20px -10px hsl(var(--h) 80% 45% / 0.5);
+	border: 1px solid var(--glass-border);
+}
+
+/* Weak devices / accessibility: fall back to solid surfaces */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	html.glass {
+		--app-surface: var(--app-surface-solid);
+		--glass-bar: var(--app-surface-solid);
+	}
+}
+@media (prefers-reduced-transparency: reduce) {
+	html.glass {
+		--app-surface: var(--app-surface-solid);
+		--glass-bar: var(--app-surface-solid);
+		--grain-opacity: 0;
+	}
 }
 
 @theme inline {
@@ -81,7 +179,8 @@ html.tg-theme {
 	--color-success: var(--app-success);
 	--color-danger: var(--app-danger);
 	--color-warning: var(--app-warning);
-	--radius-card: 1rem;
+	--color-surface-solid: var(--app-surface-solid);
+	--radius-card: var(--app-radius);
 }
 
 /* ------------------------------------------------------------------ */

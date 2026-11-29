@@ -6,7 +6,7 @@
 	import SearchInput from '$lib/ui/SearchInput.svelte';
 	import CourseIcon from '$lib/ui/CourseIcon.svelte';
 	import Lottie from '../../components/Lottie.svelte';
-	import { courseLottie } from '$lib/courseMeta';
+	import { courseLottie, courseMeta } from '$lib/courseMeta';
 	import EmptyState from '$lib/ui/EmptyState.svelte';
 	import Button from '$lib/ui/Button.svelte';
 
@@ -39,7 +39,7 @@
 			<li>
 				<a
 					href="/course/{course.id}"
-					class="pressable relative flex min-h-32 items-center justify-between gap-3 overflow-hidden rounded-2xl bg-surface p-5 pb-12"
+					class="pressable relative flex min-h-32 items-center justify-between gap-3 overflow-hidden rounded-card bg-surface p-5 pb-12"
 				>
 					<div class="min-w-0">
 						<h2 class="font-serif text-lg leading-snug font-semibold tracking-tight italic">{course.name}</h2>
@@ -52,13 +52,15 @@
 					</div>
 
 					{#if anim}
-						<Lottie
-							path={anim}
-							loop={true}
-							playWhenVisible={true}
-							rendererSettings={{ preserveAspectRatio: 'xMidYMid slice' }}
-							className="h-24 w-24 shrink-0"
-						/>
+						<div class="subject-disc grid h-24 w-24 shrink-0 place-items-center" style="--h: {courseMeta(course.name).hue}">
+							<Lottie
+								path={anim}
+								loop={true}
+								playWhenVisible={true}
+								rendererSettings={{ preserveAspectRatio: 'xMidYMid meet' }}
+								className="h-20 w-20"
+							/>
+						</div>
 					{:else}
 						<CourseIcon name={course.name} size="xl" />
 					{/if}
