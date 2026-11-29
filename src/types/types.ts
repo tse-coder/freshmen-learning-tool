@@ -30,8 +30,10 @@ export interface ExamResource {
 	title: string;
 	description: string;
 	duration: number; // in minutes
-	courseId: string;
-	totalQuestions: number;
+	courseId?: string;
+	course_id?: string;
+	type?: string; // 'mid' | 'final'
+	totalQuestions?: number;
 	thumbnail?: string;
 }
 

@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { setPageTitle } from '../../lib/stores/uiStore';
-	import { goto } from '$app/navigation';
-	import { authUser } from '../../lib/stores/auth';
 	import {
 		Users as UsersIcon,
 		BookOpen,
@@ -20,31 +18,7 @@
 	import ActivityStatsCard from '../../lib/components/ActivityStatsCard.svelte';
 	import BroadcastEditor from '../../lib/components/BroadcastEditor.svelte';
 
-	const ADMIN_ID = '7141369745';
-
-    onMount(() => {
-        setPageTitle('Admin Dashboard');
-        
-        // Security Check
-        const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-        const currentId = $authUser?.id?.toString() || tgUser?.id?.toString();
-        
-        if (currentId !== ADMIN_ID) {
-            // Not authorized - redirect to home
-            goto('/');
-            return;
-        }
-
-        if (browser) {
-            ensureChartJs();
-            // Small delay to ensure canvas is rendered
-            setTimeout(() => {
-                if (chartCanvas && ChartJs) {
-                    renderChart();
-                }
-            }, 100);
-        }
-    });
+	// Access is enforced server-side in +layout.server.ts and on every /api/admin route.
 
 	export let data: {
 		stats: {

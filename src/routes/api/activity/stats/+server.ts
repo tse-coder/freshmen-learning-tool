@@ -5,24 +5,21 @@ import type { RequestHandler } from '@sveltejs/kit';
 import { getSupabaseClient } from '../../../../config/supabase/client';
 import { getMonthlySummaries } from '../../../../lib/server/activityLogger';
 import { asyncHandler, ApiError } from '../../../../lib/server/errors';
+import { requireAdmin } from '../../../../lib/server/admin';
 import { rateLimit, RATE_LIMITS, withRateLimit } from '../../../../lib/server/rateLimit';
 
 const supabase = getSupabaseClient();
 const statsLimiter = rateLimit(RATE_LIMITS.GENERAL);
 
-const handler = asyncHandler(async ({ request, url }) => {
+const handler = asyncHandler(async ({ url, locals }) => {
+    requireAdmin({ locals });
+
     // Extract query parameters
     const period = url.searchParams.get('period') || 'daily';
     const days = parseInt(url.searchParams.get('days') || '7', 10);
     const userId = url.searchParams.get('userId');
     const dateParam = url.searchParams.get('date');
     const includeMonthly = url.searchParams.get('includeMonthly') === 'true';
-
-    // Validate admin access (optional - you can add ADMIN_SECRET check here if needed)
-    // const adminSecret = request.headers.get('X-Admin-Secret');
-    // if (adminSecret !== process.env.ADMIN_SECRET) {
-    //   throw new ApiError(403, 'Unauthorized', 'FORBIDDEN');
-    // }
 
     // Calculate date range
     let startDate: Date;

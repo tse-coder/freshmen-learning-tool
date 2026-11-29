@@ -7,8 +7,8 @@ import { requireAdmin } from '../../../../lib/server/admin';
 const supabase = getSupabaseClient();
 const limiter = rateLimit(RATE_LIMITS.GENERAL);
 
-const handler = asyncHandler(async ({ cookies, url }) => {
-	requireAdmin(cookies);
+const handler = asyncHandler(async ({ locals, url }) => {
+	requireAdmin({ locals });
 
 	const limit = Number(url.searchParams.get('limit') ?? '50');
 

@@ -4,7 +4,8 @@ import {
 	fetchCourses,
 	fetchAllResources,
 	fetchVideos,
-	fetchExamsByCourseId
+	fetchExamsByCourseId,
+	fetchExams
 } from '../../api/fetcher';
 import { logger } from '../../utils/logger';
 
@@ -98,7 +99,9 @@ export async function ensureAllCourseResources(
 			thumbnail: v.thumbnail || ''
 		}));
 
-		const combined = [...resources.filter((r) => r?.id), ...mappedVideos];
+		// resourcesCache may already hold a previous combined list; drop old videos so
+		// they are not appended twice on a second visit.
+		const combined = [...resources.filter((r) => r?.id && r.type !== 'video'), ...mappedVideos];
 		logger.debug('Combined resources', { courseId, totalCount: combined.length });
 		resourcesCache.set({ ...get(resourcesCache), [courseId]: combined });
 		return combined;
@@ -125,4 +128,14 @@ export async function ensureExams(courseId: string, fetchFn?: FetchFn): Promise<
 		logger.error('Failed to ensure exams', { courseId, error });
 		throw error;
 	}
+}
+
+let allExamsCache: ExamResource[] | null = null;
+
+/** Every exam across all courses (used by the Exams tab). */
+export async function ensureAllExams(fetchFn?: FetchFn): Promise<ExamResource[]> {
+	if (allExamsCache?.length) return allExamsCache;
+	const exams = await fetchExams(fetchFn);
+	allExamsCache = exams;
+	return exams;
 }

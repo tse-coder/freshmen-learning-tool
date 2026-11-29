@@ -1,200 +1,195 @@
 <script lang="ts">
-	// @ts-nocheck
-	import { fade } from 'svelte/transition';
-	import type { PageData } from './$types';
 	import { onMount } from 'svelte';
-	import { setPageTitle } from '../../../lib/stores/uiStore';
+	import { page } from '$app/state';
+	import { replaceState, invalidateAll } from '$app/navigation';
+	import { FileText, NotebookPen, Clock, CirclePlay, WifiOff, Inbox } from 'lucide-svelte';
+	import { setPageTitle } from '$lib/stores/uiStore';
+	import { addRecent, attempts, bestScores } from '$lib/stores/progress';
+	import { openExternal } from '$lib/telegram';
+	import { courseLottie, courseMeta, examTypeLabel } from '$lib/courseMeta';
+	import CourseIcon from '$lib/ui/CourseIcon.svelte';
+	import SegmentedTabs from '$lib/ui/SegmentedTabs.svelte';
+	import Chips from '$lib/ui/Chips.svelte';
+	import ListGroup from '$lib/ui/ListGroup.svelte';
+	import ListRow from '$lib/ui/ListRow.svelte';
+	import Skeleton from '$lib/ui/Skeleton.svelte';
+	import EmptyState from '$lib/ui/EmptyState.svelte';
+	import ScoreBadge from '$lib/ui/ScoreBadge.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import Lottie from '../../../components/Lottie.svelte';
+	import type { Resource } from '../../../types/types';
 
-	export let data: PageData;
-	const { course, resources, exams } = data as any;
-	console.log(course);
-	// --- Normalize resources ---
-	type NormalizedResource = {
-		id: string;
-		title: string;
-		type: string; // 'module' | 'shortNote' | 'video'
-		url?: string;
-		thumbnail?: string;
-	};
-	type NormalizedExam = {
-		id: string;
-		title: string;
-		description?: string;
-		duration?: number; // in minutes
-		type: string; // 'midExam' | 'finalExam'
-	};
+	let { data } = $props();
 
-	function canonicalType(t: any) {
-		if (!t) return '';
-		const s = String(t).toLowerCase();
-		if (s.startsWith('module')) return 'module';
-		if (s.startsWith('short') || s.includes('note')) return 'shortNote';
-		if (s.startsWith('video')) return 'video';
-		if (s === 'final') return 'finalExam';
-		if (s === 'mid') return 'midExam';
-		return s;
+	const name = $derived(data.course?.name ?? 'Course');
+	const TABS = ['modules', 'notes', 'videos', 'exams'] as const;
+	type Tab = (typeof TABS)[number];
+
+	const initialTab = page.url.searchParams.get('tab') as Tab | null;
+	let tab = $state<Tab>(initialTab && TABS.includes(initialTab) ? initialTab : 'modules');
+	let examFilter = $state('all');
+	const best = $derived(bestScores($attempts));
+
+	onMount(() => {
+		setPageTitle(name);
+		if (data.course) addRecent({ key: `course:${data.courseId}`, kind: 'course', title: name, href: `/course/${data.courseId}`, courseId: data.courseId });
+	});
+
+	function changeTab(v: string) {
+		replaceState(`?tab=${v}`, page.state);
 	}
 
-	const normalizedResources: NormalizedResource[] = (resources || []).map((r: any) => ({
-		id: r.id ?? r._id ?? `${r.course_Id ?? 'r'}-${Math.random().toString(36).slice(2, 8)}`,
-		title: r.title ?? r.name ?? 'Untitled',
-		type: canonicalType(r.type ?? r.resource_type ?? r.name),
-		url: r.url ?? r.link ?? '',
-		thumbnail: r.thumbnail ?? r.thumb ?? ''
-	}));
+	const byType = (list: Resource[], t: string) => list.filter((r) => r.type === t);
+	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-	const normalizedExams: NormalizedExam[] = (exams || []).map((e: any) => ({
-		id: e.id ?? e._id ?? `${course.id ?? 'e'}-${Math.random().toString(36).slice(2, 8)}`,
-		title: e.title ?? e.name ?? 'Untitled Exam',
-		type: canonicalType(e.type ?? 'final'), // normalize to final or mid
-		description: e.description ?? '',
-		duration: e.duration ?? 30 // default to 30 minutes
-	}));
-
-	// --- Section toggle state ---
-	let openSections: Record<string, boolean> = {
-		module: false,
-		finalExam: false,
-		midExam: false,
-		shortNote: false,
-		video: false
-	};
-
-	onMount(() => setPageTitle(course.name.replace(/-/g, ' ')));
-
-	function toggleSection(section: string) {
-		openSections[section] = !openSections[section];
-		openSections = { ...openSections };
-	}
-
-	function formatSectionName(section: string) {
-		const map: Record<string, string> = {
-			finalExam: 'Final Exams',
-			midExam: 'Mid Exams',
-			module: 'Modules',
-			shortNote: 'Short Notes',
-			video: 'Videos'
-		};
-		return map[section] ?? section.charAt(0).toUpperCase() + section.slice(1);
-	}
-
-	function getResourcesByType(type: string) {
-		if (type === 'finalExam' || type === 'midExam')
-			return normalizedExams.filter((e) => e.type === type).slice(0, 4);
-		return normalizedResources.filter((r) => r.type === type).slice(0, 4);
-	}
-
-	function handleResourceClick(section: string, resource: NormalizedResource | NormalizedExam) {
-		if ((section === 'module' || section === 'shortNote') && 'url' in resource && resource.url) {
-			if (window.Telegram && window.Telegram.WebApp) {
-				// Try to force external opening
-				window.open(resource.url, '_blank', 'noopener,noreferrer');
-			} else {
-				// Fallback for normal browsers
-				window.open(resource.url, '_blank', 'noopener,noreferrer');
-			}
-		} else if (section === 'video') {
-			window.location.href = `${course.id}/video-player/${resource.id}`;
-		} else if (section === 'finalExam' || section === 'midExam') {
-			window.location.href = `/course/${course.id}/exam/${resource.id}`;
-		} else {
-			window.location.href = `${course.id}/${section}/${resource.id}`;
-		}
-	}
-
-	function getMoreLink(section: string) {
-		if (section === 'midExam') {
-			return `/course/${course.id}/exams?tab=mid`;
-		}
-		if (section === 'finalExam') {
-			return `/course/${course.id}/exams?tab=final`;
-		}
-		return `/course/${course.id}/${section}`;
+	function openDoc(r: Resource) {
+		addRecent({
+			key: `${r.type}:${r.id}`,
+			kind: r.type === 'module' ? 'module' : 'shortNote',
+			title: r.title,
+			subtitle: name,
+			url: r.url,
+			courseId: data.courseId
+		});
+		openExternal(r.url);
 	}
 </script>
 
-<div
-	class="min-h-screen bg-gradient-to-b from-gray-200 to-blue-100 p-6 text-gray-900 md:p-10 dark:from-gray-900 dark:to-black dark:text-white"
->
-	{#each ['module', 'midExam', 'finalExam', 'shortNote', 'video'] as section}
-		<div class="mb-8">
-			<!-- Section Toggle -->
-			<button
-				on:click={() => toggleSection(section)}
-				class="flex w-full items-center justify-between rounded-2xl border border-gray-400/40 bg-white/70 p-4 text-lg font-semibold backdrop-blur-md transition-all duration-300 hover:bg-white/90 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
-			>
-				<span>{formatSectionName(section)}</span>
-				<svg
-					class="h-6 w-6 transform transition-transform duration-300 {openSections[section]
-						? 'rotate-180'
-						: ''}"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M19 9l-7 7-7-7"
-					/>
-				</svg>
-			</button>
+<svelte:head><title>{name} · FreshHub</title></svelte:head>
 
-			{#if openSections[section]}
-				{#if getResourcesByType(section).length > 0}
-					<div
-						transition:fade={{ duration: 300 }}
-						class="mt-4 rounded-2xl border border-gray-400/40 bg-white/70 p-4 pb-3 backdrop-blur-lg dark:border-white/10 dark:bg-white/5"
-					>
-						<div class="scrollbar-custom flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-							{#each getResourcesByType(section) as resource}
-								<div
-									role="button"
-									tabindex="0"
-									on:click={() => handleResourceClick(section, resource)}
-									on:keypress={(e) => {
-										if (e.key === 'Enter' || e.key === ' ') handleResourceClick(section, resource);
-									}}
-									class="w-60 shrink-0 cursor-pointer snap-start rounded-2xl border border-gray-400/40 bg-white/80 p-4 backdrop-blur-lg transition duration-300 hover:shadow-2xl focus:outline focus:outline-2 focus:outline-blue-500 dark:border-white/10 dark:bg-white/10"
-								>
-									{#if section === 'video' && 'thumbnail' in resource && resource.thumbnail}
-										<div class="relative h-36 w-full overflow-hidden rounded-t-md">
-											<img
-												src={resource.thumbnail}
-												alt={resource.title}
-												class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-											/>
-										</div>
-									{/if}
-									<h3 class="truncate text-base font-semibold text-gray-800 dark:text-white">
-										{resource.title}
-									</h3>
-									{#if section === 'finalExam' || section === 'midExam'}
-										<p class="text-sm font-medium text-gray-700 dark:text-gray-300">
-											Duration: {resource.duration} min
-										</p>
-									{:else}
-										<p class="text-sm text-gray-600 capitalize dark:text-gray-300">
-											{resource.type}
-										</p>
-									{/if}
-								</div>
-							{/each}
-						</div>
-						<a
-							href={getMoreLink(section)}
-							class="mt-4 block text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
-						>
-							More {formatSectionName(section)} →
-						</a>
-					</div>
-				{:else}
-					<p class="mt-2 text-sm text-gray-700 dark:text-gray-400">
-						No {formatSectionName(section)} available.
-					</p>
-				{/if}
-			{/if}
+<!-- Course header -->
+<section class="flex items-center gap-4 pt-2 pb-5">
+	{#if courseLottie(name)}
+		<div class="subject-tint h-16 w-16 shrink-0 overflow-hidden rounded-2xl" style="--h: {courseMeta(name).hue}">
+			<!-- Plays once on open (not looping) to keep low-end phones smooth -->
+			<Lottie path={courseLottie(name)!} loop={false} className="h-16 w-16" />
 		</div>
-	{/each}
-</div>
+	{:else}
+		<CourseIcon {name} size="xl" />
+	{/if}
+	<div class="min-w-0">
+		<h1 class="text-2xl leading-tight font-bold tracking-tight">{name}</h1>
+		{#await data.content}
+			<Skeleton class="mt-2 h-4 w-48" />
+		{:then c}
+			<p class="mt-1 text-sm text-muted">
+				{plural(byType(c.resources, 'module').length, 'module')} · {plural(byType(c.resources, 'shortNote').length, 'note')} ·
+				{plural(byType(c.resources, 'video').length, 'video')} · {plural(c.exams.length, 'exam')}
+			</p>
+		{:catch}
+			<p class="mt-1 text-sm text-muted">Freshman course</p>
+		{/await}
+	</div>
+</section>
+
+{#await data.content}
+	<Skeleton class="mb-4 h-11 w-full rounded-xl" />
+	<div class="space-y-px overflow-hidden rounded-card">
+		{#each Array(5) as _}
+			<div class="flex items-center gap-3 bg-surface px-4 py-3">
+				<Skeleton class="h-10 w-10 rounded-xl" />
+				<div class="flex-1 space-y-2"><Skeleton class="h-4 w-3/4" /><Skeleton class="h-3 w-1/3" /></div>
+			</div>
+		{/each}
+	</div>
+{:then c}
+	{@const modules = byType(c.resources, 'module')}
+	{@const notes = byType(c.resources, 'shortNote')}
+	{@const videos = byType(c.resources, 'video')}
+	{@const exams = c.exams.filter((e) => examFilter === 'all' || String(e.type).toLowerCase().startsWith(examFilter))}
+
+	<div class="sticky z-30 -mx-4 bg-bg/90 px-4 py-2 backdrop-blur-md" style="top: calc(var(--safe-top) + 3rem)">
+		<SegmentedTabs
+			bind:value={tab}
+			onchange={changeTab}
+			items={[
+				{ value: 'modules', label: 'Modules', count: modules.length },
+				{ value: 'notes', label: 'Notes', count: notes.length },
+				{ value: 'videos', label: 'Videos', count: videos.length },
+				{ value: 'exams', label: 'Exams', count: c.exams.length }
+			]}
+		/>
+	</div>
+
+	<div class="mt-3">
+		{#if tab === 'modules' || tab === 'notes'}
+			{@const docs = tab === 'modules' ? modules : notes}
+			{#if docs.length === 0}
+				<EmptyState icon={Inbox} title="No {tab} yet" message="Check back soon — new material is added regularly." />
+			{:else}
+				<ListGroup>
+					{#each docs as r (r.id)}
+						<ListRow title={r.title} subtitle="PDF · opens in browser" onclick={() => openDoc(r)}>
+							{#snippet leading()}
+								<div class="grid h-10 w-10 place-items-center rounded-xl {tab === 'modules' ? 'bg-accent-soft text-accent' : 'bg-warning/15 text-warning'}">
+									{#if tab === 'modules'}<FileText class="h-5 w-5" />{:else}<NotebookPen class="h-5 w-5" />{/if}
+								</div>
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ListGroup>
+			{/if}
+		{:else if tab === 'videos'}
+			{#if videos.length === 0}
+				<EmptyState icon={CirclePlay} title="No videos yet" />
+			{:else}
+				<ul class="space-y-3">
+					{#each videos as v (v.id)}
+						<li>
+							<a href="/course/{data.courseId}/video-player/{v.id}" class="pressable flex gap-3 rounded-card bg-surface p-2">
+								<div class="relative h-[72px] w-32 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+									{#if v.thumbnail}
+										<img src={v.thumbnail} alt="" loading="lazy" class="h-full w-full object-cover" />
+									{/if}
+									<CirclePlay class="absolute inset-0 m-auto h-8 w-8 text-white drop-shadow" />
+								</div>
+								<div class="min-w-0 py-1 pr-1">
+									<p class="line-clamp-2 text-[15px] leading-snug font-medium">{v.title}</p>
+									<p class="mt-1 text-[13px] text-muted">YouTube</p>
+								</div>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{:else}
+			<Chips
+				bind:value={examFilter}
+				class="mb-3"
+				items={[
+					{ value: 'all', label: 'All' },
+					{ value: 'mid', label: 'Midterm' },
+					{ value: 'final', label: 'Final' }
+				]}
+			/>
+			{#if exams.length === 0}
+				<EmptyState icon={Inbox} title="No exams here yet" />
+			{:else}
+				<ListGroup>
+					{#each exams as e (e.id)}
+						<ListRow
+							title={e.title}
+							subtitle="{examTypeLabel(e.type)} · {e.duration} min"
+							href="/course/{data.courseId}/exam/{e.id}"
+						>
+							{#snippet leading()}
+								<div class="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent">
+									<Clock class="h-5 w-5" />
+								</div>
+							{/snippet}
+							{#snippet trailing()}
+								{#if best[e.id] !== undefined}<ScoreBadge score={best[e.id]} />{/if}
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ListGroup>
+			{/if}
+		{/if}
+	</div>
+{:catch}
+	<EmptyState icon={WifiOff} title="Couldn't load this course" message="Check your connection and try again.">
+		{#snippet action()}
+			<Button variant="secondary" onclick={() => invalidateAll()}>Try again</Button>
+		{/snippet}
+	</EmptyState>
+{/await}

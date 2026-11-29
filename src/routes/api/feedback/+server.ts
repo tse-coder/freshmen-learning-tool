@@ -12,8 +12,10 @@ const feedbackLimiter = rateLimit({
 	maxRequests: 5 // Limit feedback submissions
 });
 
-const handler = asyncHandler(async ({ request }) => {
-	const { title, message, user_id } = await validateBody(feedbackSchema, request);
+const handler = asyncHandler(async ({ request, locals }) => {
+	const { title, message } = await validateBody(feedbackSchema, request);
+	// Never trust a user id from the body; anonymous feedback is still allowed.
+	const user_id = locals.user?.id ?? null;
 
 	// Insert into the `feedback` table (new thread)
 	const { data: feedbackData, error: feedbackError } = await supabase

@@ -2,25 +2,145 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+/* `dark:` follows the .dark class set by the theme store (not only the OS setting) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                       */
+/* --p-* is our own palette; --app-* is what components use.           */
+/* Inside Telegram (html.tg-theme) --app-* follows the user's theme.   */
+/* ------------------------------------------------------------------ */
+:root {
+	--p-bg: #f2f3f7;
+	--p-surface: #ffffff;
+	--p-fg: #0f172a;
+	--p-muted: #64748b;
+	--p-line: rgb(15 23 42 / 0.08);
+	--p-accent: #2563eb;
+	--p-accent-fg: #ffffff;
+	--p-success: #16a34a;
+	--p-danger: #dc2626;
+	--p-warning: #d97706;
+}
+
+.dark {
+	--p-bg: #0b0f17;
+	--p-surface: #161b24;
+	--p-fg: #e7eaf0;
+	--p-muted: #8b95a7;
+	--p-line: rgb(255 255 255 / 0.08);
+	--p-accent: #3b82f6;
+	--p-accent-fg: #ffffff;
+	--p-success: #22c55e;
+	--p-danger: #f87171;
+	--p-warning: #fbbf24;
+}
+
+:root {
+	--app-bg: var(--p-bg);
+	--app-surface: var(--p-surface);
+	--app-fg: var(--p-fg);
+	--app-muted: var(--p-muted);
+	--app-line: var(--p-line);
+	--app-accent: var(--p-accent);
+	--app-accent-fg: var(--p-accent-fg);
+	--app-success: var(--p-success);
+	--app-danger: var(--p-danger);
+	--app-warning: var(--p-warning);
+}
+
+html.tg-theme {
+	--app-bg: var(--tg-theme-secondary-bg-color, var(--p-bg));
+	--app-surface: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, var(--p-surface)));
+	--app-fg: var(--tg-theme-text-color, var(--p-fg));
+	--app-muted: var(--tg-theme-hint-color, var(--p-muted));
+	--app-line: var(--tg-theme-section-separator-color, var(--p-line));
+	--app-accent: var(--tg-theme-button-color, var(--p-accent));
+	--app-accent-fg: var(--tg-theme-button-text-color, var(--p-accent-fg));
+	--app-danger: var(--tg-theme-destructive-text-color, var(--p-danger));
+}
+
+:root {
+	--app-surface-2: color-mix(in srgb, var(--app-fg) 6%, var(--app-surface));
+	--app-accent-soft: color-mix(in srgb, var(--app-accent) 12%, transparent);
+	--safe-top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px));
+	--safe-bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
+	--nav-h: 4rem;
+}
+
+@theme inline {
+	--color-bg: var(--app-bg);
+	--color-surface: var(--app-surface);
+	--color-surface-2: var(--app-surface-2);
+	--color-fg: var(--app-fg);
+	--color-muted: var(--app-muted);
+	--color-line: var(--app-line);
+	--color-accent: var(--app-accent);
+	--color-accent-fg: var(--app-accent-fg);
+	--color-accent-soft: var(--app-accent-soft);
+	--color-success: var(--app-success);
+	--color-danger: var(--app-danger);
+	--color-warning: var(--app-warning);
+	--radius-card: 1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+html {
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+}
+
 body {
-	@apply min-h-screen bg-stone-950;
-}
-.bg-gradient-pattern {
-	background-image:
-		linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-		linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-	background-size: 32px 32px;
-}
-.mask-radial-fade {
-	mask-image: radial-gradient(circle at center, transparent 30%, black 90%);
-	--webkit-mask-image: radial-gradient(circle at center, transparent 30%, black 100%);
-	mask-composite: exclude;
-	-webkit-mask-composite: destination-out;
+	@apply min-h-screen bg-bg text-fg antialiased;
+	font-family:
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		'Noto Sans Ethiopic',
+		sans-serif;
+	overscroll-behavior-y: none;
 }
 
-/* Custom scrollbar for horizontal carousels */
-.scrollbar-custom {
-	@apply [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-corner]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-track]:bg-transparent;
+:focus-visible {
+	outline: 2px solid var(--app-accent);
+	outline-offset: 2px;
 }
 
-/*  [&::-webkit-scrollbar]:w-px [&::-webkit-scrollbar-track]:bg-gray-100  [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-corner]:hidden dark:[&::-webkit-scrollbar-track]:bg-slate-950 */
+/* Pressable surfaces get a subtle tap feedback instead of hover-scale */
+.pressable {
+	@apply transition-[transform,background-color] duration-150 active:scale-[0.98];
+}
+
+.no-scrollbar {
+	scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
+/* Subject colour: set --h (hue) on the element */
+.subject-tint {
+	background: hsl(var(--h) 85% 55% / 0.14);
+	color: hsl(var(--h) 70% 40%);
+}
+.dark .subject-tint {
+	background: hsl(var(--h) 70% 60% / 0.16);
+	color: hsl(var(--h) 85% 72%);
+}
+
+/* Bottom padding for pages that show the tab bar */
+.pb-nav {
+	padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 1.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

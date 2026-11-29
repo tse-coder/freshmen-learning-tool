@@ -7,8 +7,8 @@ import { requireAdmin } from '../../../../../lib/server/admin';
 const supabase = getSupabaseClient();
 const limiter = rateLimit(RATE_LIMITS.GENERAL);
 
-const handler: RequestHandler = asyncHandler(async ({ cookies, params }) => {
-	requireAdmin(cookies);
+const handler: RequestHandler = asyncHandler(async ({ locals, params }) => {
+	requireAdmin({ locals });
 	const id = params.id as string;
 	const [{ data: thread }, { data: messages }] = await Promise.all([
 		supabase.from('feedback').select('*').eq('id', id).single(),

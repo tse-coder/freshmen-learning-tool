@@ -1,38 +1,72 @@
-import { writable } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
+import { inTelegram, syncChromeColors, webApp } from '../telegram';
 
+export type ThemePref = 'system' | 'light' | 'dark';
+const KEY = 'fh:theme';
 
-function getInitialTheme(): 'light' | 'dark' {
-    if (typeof window !== 'undefined') {
-        const saved = localStorage.getItem('theme');
-        if (saved === 'dark' || saved === 'light') return saved;
-    }
-    return 'light';
+function loadPref(): ThemePref {
+	if (typeof window === 'undefined') return 'system';
+	try {
+		const saved = localStorage.getItem(KEY) ?? localStorage.getItem('theme');
+		if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
+	} catch {
+		/* storage blocked */
+	}
+	return 'system';
 }
 
-// Ensure initial application before any components mount
-const initialTheme = getInitialTheme();
-if (typeof window !== 'undefined') {
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
+/** What the user picked: follow Telegram/OS ('system'), or force light/dark. */
+export const themePref = writable<ThemePref>(loadPref());
+
+function systemScheme(): 'light' | 'dark' {
+	if (inTelegram()) return webApp()!.colorScheme;
+	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export const theme = writable<'light' | 'dark'>(initialTheme);
+const schemeTick = writable(0);
 
-theme.subscribe((value) => {
-    if (typeof window !== 'undefined') {
-        const html = document.documentElement;
-        if (value === 'dark') {
-            html.classList.add('dark');
-        } else {
-            html.classList.remove('dark');
-        }
-        localStorage.setItem('theme', value);
-    }
+/** The theme actually in effect. */
+export const theme = derived([themePref, schemeTick], ([pref]) => {
+	if (typeof window === 'undefined') return 'light' as const;
+	return pref === 'system' ? systemScheme() : pref;
 });
 
+function apply() {
+	if (typeof window === 'undefined') return;
+	const pref = get(themePref);
+	const el = document.documentElement;
+	el.classList.toggle('dark', get(theme) === 'dark');
+	// Use Telegram's own colours only when following the system theme inside Telegram
+	el.classList.toggle('tg-theme', pref === 'system' && inTelegram());
+	syncChromeColors();
+}
+
+if (typeof window !== 'undefined') {
+	theme.subscribe(apply);
+	themePref.subscribe((v) => {
+		try {
+			localStorage.setItem(KEY, v);
+		} catch {
+			/* ignore */
+		}
+		// pref can change without the resolved theme changing (system-dark -> dark),
+		// but the tg-theme class still needs updating
+		apply();
+	});
+	const refresh = () => schemeTick.update((n) => n + 1);
+	webApp()?.onEvent?.('themeChanged', refresh);
+	window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', refresh);
+}
+
+export function setThemePref(value: ThemePref) {
+	themePref.set(value);
+}
+
+/** Kept for the admin ThemeToggler: flips between forced light and dark. */
 export function toggleTheme() {
-    theme.update(t => t === 'light' ? 'dark' : 'light');
+	themePref.set(get(theme) === 'dark' ? 'light' : 'dark');
 }
 
 export function setTheme(value: 'light' | 'dark') {
-    theme.set(value);
+	themePref.set(value);
 }

@@ -3,10 +3,37 @@
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+		/>
+		<!-- Telegram SDK must load before the app so theme colours are available on first paint -->
+		<script src="https://telegram.org/js/telegram-web-app.js"></script>
+		<script>
+			// Apply the theme before first paint to avoid a light/dark flash.
+			(function () {
+				var pref = 'system';
+				try {
+					pref = localStorage.getItem('fh:theme') || 'system';
+				} catch (e) {}
+				var tg = window.Telegram && window.Telegram.WebApp;
+				var inTg = !!tg && tg.platform && tg.platform !== 'unknown';
+				var scheme =
+					pref === 'system'
+						? inTg
+							? tg.colorScheme
+							: window.matchMedia('(prefers-color-scheme: dark)').matches
+								? 'dark'
+								: 'light'
+						: pref;
+				var el = document.documentElement;
+				if (scheme === 'dark') el.classList.add('dark');
+				if (pref === 'system' && inTg) el.classList.add('tg-theme');
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover">
+	<body data-sveltekit-preload-data="tap">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

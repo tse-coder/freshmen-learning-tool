@@ -1,150 +1,75 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
-	import { setPageTitle } from '../../lib/stores/uiStore';
-	import Loader from '../../components/Loader.svelte';
-	import ErrorBanner from '../../components/ErrorBanner.svelte';
-	import { ensureAllCourseResources } from '../../lib/stores/cacheContext';
+	import { page } from '$app/state';
+	import { invalidateAll } from '$app/navigation';
+	import { SearchX, WifiOff } from 'lucide-svelte';
+	import PageHeader from '$lib/ui/PageHeader.svelte';
+	import SearchInput from '$lib/ui/SearchInput.svelte';
+	import CourseIcon from '$lib/ui/CourseIcon.svelte';
 	import Lottie from '../../components/Lottie.svelte';
-	import SearchBar from '../../components/SearchBar.svelte';
-	export let data;
-	const courses = data.fetchedCourses;
+	import { courseLottie } from '$lib/courseMeta';
+	import EmptyState from '$lib/ui/EmptyState.svelte';
+	import Button from '$lib/ui/Button.svelte';
 
-	onMount(() => setPageTitle('Courses'));
+	let { data } = $props();
 
-	let loadingCourseId: string | null = null;
-	let courseError: Record<string, string | null> = {};
-
-	function getLottieFile(courseName: string): string {
-		// Normalize course name to match lottie file
-		const map: Record<string, string> = {
-			'Applied Maths I': 'Maths',
-			'Maths (natural)': 'Maths',
-			'Maths (social)': 'Maths',
-			Antropology: 'Antropology',
-			Biology: 'Biology',
-			Chemistry: 'Chemistry',
-			Civics: 'Civics',
-			Economics: 'Economics',
-			'Emerging Tech': 'Emerging',
-			English: 'English',
-			Entrepreneurship: 'Entrepreneurship',
-			Geography: 'Geography',
-			'Global Trends': 'Global',
-			History: 'History',
-			Inclusiveness: 'Inclusiveness',
-			Logic: 'Logic',
-			'Physical Fitness': 'PhysicalFitness',
-			Physics: 'Physics',
-			Psychology: 'Psychology'
-		};
-		// fallback: remove spaces and parens
-		const key = map[courseName] || courseName.replace(/\s|\(|\)/g, '');
-		return `/lottie/${key}.json`;
-	}
-
-	async function viewResources(courseId: string) {
-		loadingCourseId = courseId;
-		courseError[courseId] = null;
-		try {
-			await ensureAllCourseResources(courseId);
-			goto(`/course/${courseId}`);
-		} catch (err) {
-			console.error('Failed to prefetch resources for course', courseId, err);
-			courseError[courseId] = String((err as any)?.message ?? err ?? 'Failed to load');
-		} finally {
-			loadingCourseId = null;
-		}
-	}
-
-	let searchValue = '';
+	let query = $state(page.url.searchParams.get('q') ?? '');
+	const filtered = $derived(
+		data.courses.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
+	);
 </script>
 
-<div
-	class="min-h-screen
-  bg-gradient-to-br from-gray-50 via-white to-gray-100
-  p-6 text-gray-900 dark:from-gray-900
-  dark:via-black dark:to-gray-800 dark:text-white"
->
-	<SearchBar place={'Search for courses...'} bind:value={searchValue} />
-	<div class="mx-auto grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-		{#each courses.filter((course) => course.name
-				.toLowerCase()
-				.includes(searchValue.toLowerCase())) as course}
-			<div
-				class="relative flex items-center justify-between rounded-2xl
-          border border-black/10
-          bg-white/70 p-6
-          shadow-lg backdrop-blur-lg transition-transform
-          duration-300 hover:scale-105 dark:border-white/10 dark:bg-white/5"
-			>
-				<div class="text-center">
-					<h2
-						class="mb-2 font-serif text-sm font-semibold tracking-tight text-gray-800
-            italic dark:text-gray-100"
-					>
-						{course.name}
-					</h2>
-					<ul class="m-0 list-none space-y-1 p-0 text-xs leading-snug">
-						<li>
-							<span class="mr-1 inline-block font-semibold text-blue-600 dark:text-blue-400">
-								Modules:
-							</span>
-							<span class="text-gray-700 dark:text-gray-300">{course.modules}</span>
-						</li>
-						<li>
-							<span class="mr-1 inline-block font-semibold text-blue-600 dark:text-blue-400">
-								Notes:
-							</span>
-							<span class="text-gray-700 dark:text-gray-300">{course.notes}</span>
-						</li>
-						<li>
-							<span class="mr-1 inline-block font-semibold text-blue-600 dark:text-blue-400">
-								Videos:
-							</span>
-							<span class="text-gray-700 dark:text-gray-300">{course.videos}</span>
-						</li>
-					</ul>
-				</div>
+<svelte:head><title>Courses · FreshHub</title></svelte:head>
 
-				{#key getLottieFile(course.name)}
-					<Lottie
-						path={getLottieFile(course.name)}
-						autoplay={true}
-						loop={true}
-						rendererSettings={{ preserveAspectRatio: 'xMidYMid slice' }}
-						className="w-24 h-24 mb-2"
-					/>
-				{/key}
+<PageHeader title="Courses" subtitle={data.courses.length ? `${data.courses.length} freshman subjects` : undefined} />
 
-				{#if courseError[course.id]}
-					<div class="mt-4">
-						<ErrorBanner
-							message={courseError[course.id] ?? 'Failed to load'}
-							actionLabel="Retry"
-							onAction={() => viewResources(course.id)}
+<SearchInput bind:value={query} placeholder="Search courses" class="mb-4" />
+
+{#if data.failed}
+	<EmptyState icon={WifiOff} title="Couldn't load courses" message="Check your connection and try again.">
+		{#snippet action()}
+			<Button variant="secondary" onclick={() => invalidateAll()}>Try again</Button>
+		{/snippet}
+	</EmptyState>
+{:else if filtered.length === 0}
+	<EmptyState icon={SearchX} title="No courses found" message={`Nothing matches “${query}”.`} />
+{:else}
+	<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+		{#each filtered as course (course.id)}
+			{@const anim = courseLottie(course.name)}
+			<li>
+				<a
+					href="/course/{course.id}"
+					class="pressable relative flex min-h-32 items-center justify-between gap-3 overflow-hidden rounded-2xl bg-surface p-5 pb-12"
+				>
+					<div class="min-w-0">
+						<h2 class="font-serif text-lg leading-snug font-semibold tracking-tight italic">{course.name}</h2>
+						<ul class="mt-2 space-y-0.5 text-xs leading-snug">
+							<li><span class="font-semibold text-accent">Modules:</span> <span class="text-muted">{course.modules ?? 0}</span></li>
+							<li><span class="font-semibold text-accent">Notes:</span> <span class="text-muted">{course.notes ?? 0}</span></li>
+							<li><span class="font-semibold text-accent">Videos:</span> <span class="text-muted">{course.videos ?? 0}</span></li>
+							<li><span class="font-semibold text-accent">Exams:</span> <span class="text-muted">{course.exams ?? 0}</span></li>
+						</ul>
+					</div>
+
+					{#if anim}
+						<Lottie
+							path={anim}
+							loop={true}
+							playWhenVisible={true}
+							rendererSettings={{ preserveAspectRatio: 'xMidYMid slice' }}
+							className="h-24 w-24 shrink-0"
 						/>
-					</div>
-				{:else}
-					<div class="mt-4">
-						<button
-							class="absolute right-0 bottom-0 flex items-center justify-center gap-2 rounded-tl-xl
-                rounded-br-lg bg-gradient-to-r from-blue-600 to-indigo-600
-                px-10 py-2
-                text-white shadow-md transition
-                duration-300 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60"
-							on:click={() => viewResources(course.id)}
-							disabled={loadingCourseId === course.id}
-						>
-							{#if loadingCourseId === course.id}
-								<Loader small={true} message="Loading" />
-							{:else}
-								View Resources
-							{/if}
-						</button>
-					</div>
-				{/if}
-			</div>
+					{:else}
+						<CourseIcon name={course.name} size="xl" />
+					{/if}
+
+					<span
+						class="absolute right-0 bottom-0 rounded-tl-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-2 text-sm font-semibold text-white"
+					>
+						View Resources
+					</span>
+				</a>
+			</li>
 		{/each}
-	</div>
-</div>
+	</ul>
+{/if}

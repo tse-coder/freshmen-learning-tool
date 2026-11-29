@@ -48,8 +48,7 @@ export const resourceQuerySchema = z.object({
 // Feedback schema
 export const feedbackSchema = z.object({
 	title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
-	message: z.string().min(1, 'Message is required').max(5000, 'Message too long'),
-	user_id: z.string().uuid().nullable().optional()
+	message: z.string().min(1, 'Message is required').max(5000, 'Message too long')
 });
 
 /**
@@ -60,7 +59,7 @@ export function validate<T extends z.ZodSchema>(schema: T, data: unknown): z.inf
 		return schema.parse(data) as z.infer<T>;
 	} catch (error) {
 		if (error instanceof z.ZodError) {
-			const messages = error.errors.map((err) => `${err.path.join('.')}: ${err.message}`).join(', ');
+			const messages = error.issues.map((err) => `${err.path.join('.')}: ${err.message}`).join(', ');
 			throw new ApiError(400, `Validation error: ${messages}`, 'VALIDATION_ERROR');
 		}
 		throw error;

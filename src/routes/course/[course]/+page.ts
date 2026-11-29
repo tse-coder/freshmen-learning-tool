@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
-import type { Course } from '../../../types/types';
+import type { Course, ExamResource, Resource } from '../../../types/types';
 import {
 	ensureCourses,
 	ensureAllCourseResources,
@@ -7,30 +7,20 @@ import {
 } from '../../../lib/stores/cacheContext';
 
 export const load: PageLoad = async ({ params, fetch }) => {
-	const courseId = params.course ?? '';
+	const courseId = params.course;
 
-	let courses: Course[] = [];
+	let course: Course | null = null;
 	try {
-		courses = await ensureCourses(fetch);
+		course = (await ensureCourses(fetch)).find((c) => c.id === courseId) ?? null;
 	} catch (err) {
 		console.error('Failed to fetch courses:', err);
 	}
 
-	const finalCourseId = courseId || courses[0]?.id || '';
-	const course = courses.find((c) => c.id === finalCourseId) ?? courses[0] ?? null;
+	// Not awaited: the page renders immediately and shows skeletons meanwhile.
+	const content: Promise<{ resources: Resource[]; exams: ExamResource[] }> = Promise.all([
+		ensureAllCourseResources(courseId, fetch),
+		ensureExams(courseId, fetch)
+	]).then(([resources, exams]) => ({ resources, exams }));
 
-	let courseResources: any[] = [];
-	let courseExams: any[] = [];
-	try {
-		courseResources = await ensureAllCourseResources(finalCourseId, fetch);
-		courseExams = await ensureExams(finalCourseId, fetch);
-	} catch (err) {
-		console.error('Failed to ensure resources for course:', err);
-	}
-
-	return {
-		course,
-		resources: courseResources,
-		exams: courseExams
-	};
+	return { courseId, course, content };
 };

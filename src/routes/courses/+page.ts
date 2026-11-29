@@ -1,15 +1,12 @@
+import type { PageLoad } from './$types';
 import type { Course } from '../../types/types';
 import { ensureCourses } from '../../lib/stores/cacheContext';
 
-export const load = async () => {
-	let fetchedCourses: Course[] = [];
+export const load: PageLoad = async ({ fetch }) => {
 	try {
-		fetchedCourses = await ensureCourses();
+		return { courses: await ensureCourses(fetch), failed: false };
 	} catch (err) {
 		console.error('Failed to fetch courses:', err);
-		fetchedCourses = [];
+		return { courses: [] as Course[], failed: true };
 	}
-	return {
-		fetchedCourses
-	};
 };
