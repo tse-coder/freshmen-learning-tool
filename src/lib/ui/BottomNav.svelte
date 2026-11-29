@@ -17,7 +17,7 @@
 
 <nav
 	aria-label="Main"
-	class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/90 backdrop-blur-md"
+	class="glass-bar on-surface fixed inset-x-0 bottom-0 z-50 border-t border-line"
 	style="padding-bottom: var(--safe-bottom)"
 >
 	<div class="mx-auto grid h-[var(--nav-h)] max-w-lg grid-cols-4">
@@ -30,7 +30,9 @@
 				class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors
 					{isActive ? 'text-accent' : 'text-muted'}"
 			>
-				<tab.icon class="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} />
+				<span class="grid h-7 w-14 place-items-center rounded-full transition-colors {isActive ? 'bg-accent-soft' : ''}">
+					<tab.icon class="h-[22px] w-[22px]" strokeWidth={isActive ? 2.25 : 1.75} />
+				</span>
 				{tab.label}
 			</a>
 		{/each}

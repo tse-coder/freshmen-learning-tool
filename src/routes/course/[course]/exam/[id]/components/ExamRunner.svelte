@@ -86,7 +86,7 @@
 
 <div class="flex min-h-screen flex-col">
 	<!-- Top bar -->
-	<header class="sticky top-0 z-40 -mx-4 bg-bg/90 px-4 pb-3 backdrop-blur-md" style="padding-top: calc(var(--safe-top) + 0.5rem)">
+	<header class="glass-bar sticky top-0 z-40 -mx-4 px-4 pb-3" style="padding-top: calc(var(--safe-top) + 0.5rem)">
 		<div class="flex items-center gap-2">
 			<button type="button" aria-label="Leave exam" onclick={() => (leaveOpen = true)} class="grid h-10 w-10 place-items-center rounded-full bg-surface text-muted">
 				<X class="h-5 w-5" />
@@ -117,7 +117,7 @@
 	</div>
 
 	<!-- Bottom bar (thumb zone) -->
-	<div class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 pt-3 backdrop-blur-md" style="padding-bottom: calc(var(--safe-bottom) + 0.75rem)">
+	<div class="glass-bar on-surface fixed inset-x-0 bottom-0 z-40 border-t border-line px-4 pt-3" style="padding-bottom: calc(var(--safe-bottom) + 0.75rem)">
 		<div class="mx-auto flex max-w-2xl gap-3">
 			<Button variant="secondary" size="lg" class="w-28" disabled={index === 0} onclick={prev}>
 				<ChevronLeft class="h-5 w-5" />Back

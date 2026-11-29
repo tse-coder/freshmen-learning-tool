@@ -60,9 +60,9 @@
 <!-- Course header -->
 <section class="flex items-center gap-4 pt-2 pb-5">
 	{#if courseLottie(name)}
-		<div class="subject-tint h-16 w-16 shrink-0 overflow-hidden rounded-2xl" style="--h: {courseMeta(name).hue}">
+		<div class="subject-disc grid h-[72px] w-[72px] shrink-0 place-items-center" style="--h: {courseMeta(name).hue}">
 			<!-- Plays once on open (not looping) to keep low-end phones smooth -->
-			<Lottie path={courseLottie(name)!} loop={false} className="h-16 w-16" />
+			<Lottie path={courseLottie(name)!} loop={false} rendererSettings={{ preserveAspectRatio: 'xMidYMid meet' }} className="h-14 w-14" />
 		</div>
 	{:else}
 		<CourseIcon {name} size="xl" />
@@ -98,7 +98,7 @@
 	{@const videos = byType(c.resources, 'video')}
 	{@const exams = c.exams.filter((e) => examFilter === 'all' || String(e.type).toLowerCase().startsWith(examFilter))}
 
-	<div class="sticky z-30 -mx-4 bg-bg/90 px-4 py-2 backdrop-blur-md" style="top: calc(var(--safe-top) + 3rem)">
+	<div class="glass-bar sticky z-30 -mx-4 px-4 py-2" style="top: calc(var(--safe-top) + 3rem)">
 		<SegmentedTabs
 			bind:value={tab}
 			onchange={changeTab}

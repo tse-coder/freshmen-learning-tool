@@ -73,6 +73,16 @@ export function syncChromeColors() {
 	}
 }
 
+/** Temporarily colour Telegram's header bar (e.g. to match a page hero). */
+export function setHeaderColor(hex: string) {
+	if (!supports('6.1')) return;
+	try {
+		webApp()!.setHeaderColor(hex);
+	} catch {
+		/* ignore */
+	}
+}
+
 function toHex(color: string): string | null {
 	if (/^#[0-9a-f]{6}$/i.test(color)) return color;
 	if (!document.body) return null;

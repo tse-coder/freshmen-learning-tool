@@ -26,10 +26,10 @@
 	});
 
 	function optionClass(opt: string) {
-		if (!answered) return 'border-line bg-surface active:bg-surface-2';
+		if (!answered) return 'border-line bg-surface-solid active:bg-surface-2';
 		if (isCorrect(opt, question.answer)) return 'border-success bg-success/12';
 		if (opt === answer) return 'border-danger bg-danger/12';
-		return 'border-line bg-surface opacity-60';
+		return 'border-line bg-surface-solid opacity-60';
 	}
 
 	function letterClass(opt: string) {
@@ -91,7 +91,7 @@
 				placeholder="Type your answer"
 				enterkeyhint="done"
 				autocomplete="off"
-				class="h-12 min-w-0 flex-1 rounded-xl border-2 bg-surface px-3 text-[15px] focus:ring-0
+				class="h-12 min-w-0 flex-1 rounded-xl border-2 bg-surface-solid px-3 text-[15px] focus:ring-0
 					{answered ? (correct ? 'border-success' : 'border-danger') : 'border-line focus:border-accent'}"
 			/>
 			{#if !answered}
