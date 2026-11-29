@@ -58,7 +58,7 @@ export function rateLimit(options: RateLimitOptions) {
 
 	const store = stores[storeKey];
 
-	return (request: Request): { allowed: boolean; remaining: number; resetTime: number } => {
+	return (request: Request): { allowed: boolean; limit: number; remaining: number; resetTime: number } => {
 		const key = keyGenerator(request);
 		const now = Date.now();
 
@@ -81,6 +81,7 @@ export function rateLimit(options: RateLimitOptions) {
 
 		return {
 			allowed,
+			limit: maxRequests,
 			remaining,
 			resetTime: record.resetTime
 		};
@@ -97,7 +98,9 @@ export const RATE_LIMITS = {
 	},
 	EXAMS: {
 		windowMs: 15 * 60 * 1000,
-		maxRequests: 10 // Stricter for exam endpoints
+		// Exam lists/questions are fetched on most course pages; 10 per 15 min per IP
+		// blocked normal browsing (students on campus often share one IP).
+		maxRequests: 60
 	},
 	AUTH: {
 		windowMs: 15 * 60 * 1000,
@@ -127,7 +130,7 @@ export function withRateLimit(
 					status: 429,
 					headers: {
 						'Content-Type': 'application/json',
-						'X-RateLimit-Limit': '100',
+						'X-RateLimit-Limit': result.limit.toString(),
 						'X-RateLimit-Remaining': result.remaining.toString(),
 						'X-RateLimit-Reset': result.resetTime.toString(),
 						'Retry-After': Math.ceil((result.resetTime - Date.now()) / 1000).toString()
@@ -138,7 +141,7 @@ export function withRateLimit(
 
 		// Add rate limit headers
 		event.setHeaders({
-			'X-RateLimit-Limit': '100',
+			'X-RateLimit-Limit': result.limit.toString(),
 			'X-RateLimit-Remaining': result.remaining.toString(),
 			'X-RateLimit-Reset': result.resetTime.toString()
 		});

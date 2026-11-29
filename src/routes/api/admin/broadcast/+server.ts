@@ -4,34 +4,21 @@ import { broadcastMessage } from '../../../../lib/server/telegram';
 import { getSupabaseClient } from '../../../../config/supabase/client';
 import { asyncHandler, ApiError } from '../../../../lib/server/errors';
 import { rateLimit } from '../../../../lib/server/rateLimit';
+import { requireAdmin } from '../../../../lib/server/admin';
 
 const limiter = rateLimit({ windowMs: 60 * 1000, maxRequests: 5 }); // 5 requests per minute
 
-export const POST: RequestHandler = asyncHandler(async ({ request }) => {
-    // 1. Verify Request
-    // Note: The UI has security checks, but for API, we should ideally verify "X-Admin-Secret" 
-    // or rely on the dashboard being secure. Since user asked for no secrets for the dashboard viewing,
-    // we'll assume the request comes from the trusted dashboard context. 
-    // However, for safety, let's verify the user ID if possible or rely on the previous "client-side" auth 
-    // plus a server-side check if we had session cookies.
-    // For now, we will trust the caller but rate limit strict. 
-    // Ideally, we'd pass the Telegram ID in the body and verify it matches the admin ID.
+export const POST: RequestHandler = asyncHandler(async ({ request, locals }) => {
+    // 1. Verify the caller is an admin (from the signed session, never the body)
+    requireAdmin({ locals });
 
-    // Strict Rate Limit
     const limitCheck = limiter(request);
     if (!limitCheck.allowed) {
         throw new ApiError(429, 'Too many requests', 'RATE_LIMIT_EXCEEDED');
     }
 
-    const body = await request.json();
-    const { message, adminId } = body;
-
-    // Server-side verification of admin ID (sent from client)
-    const ADMIN_ID = '7141369745';
-    if (adminId !== ADMIN_ID) {
-        throw new ApiError(403, 'Unauthorized', 'FORBIDDEN');
-    }
-
+    const body = await request.json().catch(() => ({}));
+    const { message } = body;
     if (!message || typeof message !== 'string') {
         throw new ApiError(400, 'Message is required', 'INVALID_INPUT');
     }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Send, Bold, Italic, Link, AlertTriangle } from 'lucide-svelte';
-  import { authUser } from '../stores/auth';
+  import { authHeaders } from '../stores/auth';
 
   let message = '';
   let sending = false;
@@ -41,15 +41,11 @@
     stats = null;
 
     try {
-        const adminId = $authUser?.id?.toString() || window.Telegram?.WebApp?.initDataUnsafe?.user?.id?.toString();
-        
         const res = await fetch('/api/admin/broadcast', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                message: message.trim(),
-                adminId
-            })
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
+            body: JSON.stringify({ message: message.trim() })
         });
 
         const data = await res.json();

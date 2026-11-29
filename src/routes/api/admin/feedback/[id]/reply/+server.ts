@@ -7,8 +7,8 @@ import { requireAdmin } from '../../../../../../lib/server/admin';
 const supabase = getSupabaseClient();
 const limiter = rateLimit(RATE_LIMITS.GENERAL);
 
-const handler: RequestHandler = asyncHandler(async ({ cookies, params, request }) => {
-	requireAdmin(cookies);
+const handler: RequestHandler = asyncHandler(async ({ locals, params, request }) => {
+	requireAdmin({ locals });
 	const id = params.id as string;
 	const body = await request.json().catch(() => ({}));
 	const message = String(body.message || '').trim();

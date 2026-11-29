@@ -21,6 +21,8 @@ export interface AuthUser {
 	photo_url?: string;
 	data?: TelegramUser;
 	last_seen?: string;
+	/** Set by the server on login; only controls UI, the server re-checks every admin call */
+	is_admin?: boolean;
 }
 
 export interface AuthResponse {

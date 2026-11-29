@@ -5,6 +5,7 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { archiveOldActivity } from '../../../../lib/server/activityLogger';
 import { asyncHandler, ApiError } from '../../../../lib/server/errors';
+import { safeEqual } from '../../../../lib/server/session';
 import { rateLimit, RATE_LIMITS, withRateLimit } from '../../../../lib/server/rateLimit';
 
 const archiveLimiter = rateLimit({
@@ -13,9 +14,10 @@ const archiveLimiter = rateLimit({
 });
 
 const handler = asyncHandler(async ({ request }) => {
-    // Require admin secret for this operation
-    const adminSecret = request.headers.get('X-Admin-Secret');
-    if (adminSecret !== process.env.ADMIN_SECRET) {
+    // Require admin secret for this operation (constant-time compare)
+    const adminSecret = request.headers.get('X-Admin-Secret') ?? '';
+    const expected = process.env.ADMIN_SECRET ?? '';
+    if (!expected || !safeEqual(adminSecret, expected)) {
         throw new ApiError(403, 'Unauthorized - Admin access required', 'FORBIDDEN');
     }
 

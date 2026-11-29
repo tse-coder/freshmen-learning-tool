@@ -4,6 +4,10 @@
 import crypto from 'crypto';
 import { logger } from './logger';
 import { ApiError } from './errors';
+import { safeEqual } from './session';
+
+/** Reject init data older than this, so a leaked initData string can't be replayed forever. */
+const MAX_INIT_DATA_AGE_SECONDS = 60 * 60 * 24;
 
 const botToken = import.meta.env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 
@@ -19,7 +23,6 @@ export function verifyTelegramInitData(initData: string): {
 	language_code?: string;
 	photo_url?: string;
 	is_premium?: boolean;
-	visits?: number;
 } | null {
 	if (!botToken) {
 		throw new ApiError(500, 'Telegram bot token not configured', 'CONFIGURATION_ERROR');
@@ -52,8 +55,14 @@ export function verifyTelegramInitData(initData: string): {
 
 		const hmac = crypto.createHmac('sha256', secretKey).update(checkString).digest('hex');
 
-		if (hmac !== receivedHash) {
+		if (!safeEqual(hmac, receivedHash)) {
 			logger.warn('Telegram hash verification failed');
+			return null;
+		}
+
+		const authDate = Number(data.auth_date);
+		if (!Number.isFinite(authDate) || Date.now() / 1000 - authDate > MAX_INIT_DATA_AGE_SECONDS) {
+			logger.warn('Telegram init data expired');
 			return null;
 		}
 

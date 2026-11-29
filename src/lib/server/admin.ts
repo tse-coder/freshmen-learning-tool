@@ -1,32 +1,26 @@
-import type { Cookies } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { dev } from '$app/environment';
+import { ApiError } from './errors';
 
-const ADMIN_COOKIE = 'admin_token';
+type WithLocals = { locals: App.Locals };
 
-export function isAdmin(cookies: Cookies): boolean {
-	const token = cookies.get(ADMIN_COOKIE);
-	return Boolean(token && env.ADMIN_SECRET && token === env.ADMIN_SECRET);
+export function isAdmin(event: WithLocals): boolean {
+	return event.locals.isAdmin === true;
 }
 
-export function requireAdmin(cookies: Cookies) {
-	if (!isAdmin(cookies)) {
-		throw new Error('UNAUTHORIZED_ADMIN');
+/** Throws 401/403 ApiError unless the request comes from an admin. */
+export function requireAdmin(event: WithLocals): void {
+	if (!event.locals.user && !event.locals.isAdmin) {
+		throw new ApiError(401, 'Authentication required', 'UNAUTHORIZED');
+	}
+	if (!event.locals.isAdmin) {
+		throw new ApiError(403, 'Admin access required', 'FORBIDDEN');
 	}
 }
 
-export function setAdminCookie(cookies: Cookies, value: string) {
-	cookies.set(ADMIN_COOKIE, value, {
-		path: '/',
-		httpOnly: true,
-		secure: !dev,
-		sameSite: 'lax',
-		maxAge: 60 * 60 * 8 // 8 hours
-	});
+/** Throws 401 ApiError unless a user session is present; returns the user id. */
+export function requireUser(event: WithLocals): string {
+	const id = event.locals.user?.id;
+	if (!id) {
+		throw new ApiError(401, 'Authentication required', 'UNAUTHORIZED');
+	}
+	return id;
 }
-
-export function clearAdminCookie(cookies: Cookies) {
-	cookies.delete(ADMIN_COOKIE, { path: '/' });
-}
-
-

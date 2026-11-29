@@ -7,8 +7,8 @@ import { requireAdmin } from '../../../../lib/server/admin';
 const supabase = getSupabaseClient();
 const limiter = rateLimit(RATE_LIMITS.GENERAL);
 
-const handler = asyncHandler(async ({ cookies, url }) => {
-	requireAdmin(cookies);
+const handler = asyncHandler(async ({ locals, url }) => {
+	requireAdmin({ locals });
 
 	const [usersCount, coursesCount, examsCount, resourcesCount, feedbackCount, messagesCount] = await Promise.all([
 		supabase.from('users').select('id', { count: 'exact', head: true }),
